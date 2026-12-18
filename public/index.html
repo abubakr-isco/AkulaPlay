@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Итоги встречи</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f6f3ee;
+    --card: #fffdf9;
+    --ink: #1f1d1a;
+    --muted: #6f6a62;
+    --line: #e4ded3;
+    --accent: #2f5d50;
+    --accent-ink: #fff;
+    --accent-soft: #e3eee9;
+    --warn: #a3392b;
+    --warn-soft: #fbeae6;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.55 Inter, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 56px 20px 80px; }
+  h1 {
+    font: 600 clamp(32px, 6vw, 44px)/1.1 Fraunces, Georgia, serif;
+    letter-spacing: -0.02em; margin: 0 0 10px;
+  }
+  .lead { color: var(--muted); margin: 0 0 32px; max-width: 52ch; }
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 20px;
+    box-shadow: 0 1px 2px rgba(60,50,30,.04), 0 8px 24px -12px rgba(60,50,30,.12);
+  }
+  .label-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+  label { font-weight: 600; font-size: 14px; }
+  .link {
+    background: none; border: 0; padding: 0; color: var(--accent); font: inherit;
+    font-size: 14px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px;
+  }
+  textarea {
+    width: 100%; min-height: 200px; resize: vertical; padding: 14px 16px;
+    border: 1px solid var(--line); border-radius: 10px; background: #fff;
+    font: inherit; color: inherit; transition: border-color .15s, box-shadow .15s;
+  }
+  textarea::placeholder { color: #a8a298; }
+  textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  textarea[aria-invalid="true"] { border-color: var(--warn); box-shadow: 0 0 0 3px var(--warn-soft); }
+  .actions { display: flex; align-items: center; gap: 16px; margin-top: 16px; }
+  .hint { color: var(--muted); font-size: 13px; margin-left: auto; }
+  button.primary {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 10px;
+    padding: 12px 22px; font: 600 15px Inter, sans-serif; cursor: pointer;
+    transition: transform .1s, filter .15s;
+  }
+  button.primary:hover:not(:disabled) { filter: brightness(1.12); }
+  button.primary:active:not(:disabled) { transform: translateY(1px); }
+  button.primary:disabled { opacity: .7; cursor: progress; }
+  button:focus-visible, .link:focus-visible { outline: 3px solid var(--accent-soft); outline-offset: 2px; }
+  .spinner {
+    width: 16px; height: 16px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.4); border-top-color: #fff;
+    animation: spin .7s linear infinite; display: none;
+  }
+  .loading .spinner { display: block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .alert {
+    margin-top: 16px; padding: 12px 14px; border-radius: 10px; font-size: 14px;
+    background: var(--warn-soft); color: var(--warn); border: 1px solid #f1cdc6;
+  }
+  .alert[hidden], #result[hidden] { display: none; }
+
+  #result { margin-top: 28px; display: grid; gap: 16px; animation: rise .35s ease both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+  h2 {
+    font: 600 22px/1.2 Fraunces, Georgia, serif; margin: 0 0 12px; letter-spacing: -0.01em;
+  }
+  .summary { margin: 0; }
+  .tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .tasks li {
+    display: grid; grid-template-columns: 22px 1fr; gap: 12px; align-items: start;
+    padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: #fff;
+  }
+  .tasks li { cursor: pointer; transition: background .15s, border-color .15s; }
+  .tasks li:hover { border-color: #cfc8ba; }
+  .tick {
+    appearance: none; -webkit-appearance: none; margin: 2px 0 0; cursor: pointer;
+    width: 20px; height: 20px; border-radius: 6px; border: 2px solid var(--accent);
+    background: #fff center / 12px no-repeat; transition: background-color .15s;
+  }
+  .tick:checked {
+    background-color: var(--accent);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 6.5l2.6 2.6L10 3.4' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+  .tick:focus-visible { outline: 3px solid var(--accent-soft); outline-offset: 2px; }
+  .tasks li:has(.tick:checked) { background: #f3efe7; }
+  .tasks li:has(.tick:checked) .task-title { text-decoration: line-through; color: var(--muted); }
+  .task-title { font-weight: 500; }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .chip {
+    font-size: 12.5px; font-weight: 500; padding: 2px 10px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent);
+  }
+  .chip.date { background: #f4ead6; color: #7a5a14; }
+  .empty { color: var(--muted); margin: 0; padding: 14px; background: #f3efe7; border-radius: 10px; }
+  @media (max-width: 520px) { .hint { display: none; } main { padding-top: 36px; } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Итоги встречи</h1>
+  <p class="lead">Вставьте расшифровку разговора — получите краткое резюме и список задач с ответственными и сроками.</p>
+
+  <form class="card" id="form" novalidate>
+    <div class="label-row">
+      <label for="text">Текст встречи</label>
+      <button type="button" class="link" id="sample">Вставить пример</button>
+    </div>
+    <textarea id="text" placeholder="Например: Договорились выпустить первую версию в пятницу. Аня подготовит макет, Борис проверит форму." aria-describedby="error"></textarea>
+    <div class="alert" id="error" role="alert" hidden></div>
+    <div class="actions">
+      <button type="submit" class="primary" id="submit"><span class="spinner" aria-hidden="true"></span><span id="btn-label">Подвести итоги</span></button>
+      <span class="hint" id="count"></span>
+    </div>
+  </form>
+
+  <section id="result" aria-live="polite" hidden>
+    <div class="card">
+      <h2>Резюме встречи</h2>
+      <p class="summary" id="summary"></p>
+    </div>
+    <div class="card">
+      <h2>Задачи</h2>
+      <div id="tasks"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const form = $("form"), textEl = $("text"), errorEl = $("error"), submitBtn = $("submit");
+const MAX = 50000;
+
+const SAMPLE = "Договорились выпустить первую версию в пятницу. Аня подготовит макет, Борис проверит форму.";
+
+function showError(msg) {
+  errorEl.textContent = msg;
+  errorEl.hidden = false;
+}
+function clearError() {
+  errorEl.hidden = true;
+  textEl.removeAttribute("aria-invalid");
+}
+function setLoading(on) {
+  submitBtn.disabled = on;
+  submitBtn.classList.toggle("loading", on);
+  $("btn-label").textContent = on ? "Обрабатываю…" : "Подвести итоги";
+}
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text; // textContent — вывод модели не интерпретируется как HTML
+  return n;
+}
+
+function render({ summary, tasks }) {
+  $("summary").textContent = summary || "Резюме не получено.";
+  const box = $("tasks");
+  box.replaceChildren();
+  if (!tasks.length) {
+    box.append(el("p", "empty", "На встрече задачи не обсуждались."));
+  } else {
+    const ul = el("ul", "tasks");
+    for (const t of tasks) {
+      const li = el("li");
+      const box = el("input", "tick");
+      box.type = "checkbox";
+      box.setAttribute("aria-label", "Выполнено: " + t.task);
+      li.append(box);
+      // клик по всей карточке (кроме самого чекбокса) тоже переключает галочку
+      li.addEventListener("click", (e) => { if (e.target !== box) box.checked = !box.checked; });
+      const body = el("div");
+      body.append(el("div", "task-title", t.task));
+      if (t.assignee || t.deadline) {
+        const meta = el("div", "meta");
+        if (t.assignee) meta.append(el("span", "chip", t.assignee));
+        if (t.deadline) meta.append(el("span", "chip date", "до: " + t.deadline));
+        body.append(meta);
+      }
+      li.append(body);
+      ul.append(li);
+    }
+    box.append(ul);
+  }
+  $("result").hidden = false;
+}
+
+textEl.addEventListener("input", () => {
+  clearError();
+  $("count").textContent = textEl.value.length > 1000 ? `${textEl.value.length} / ${MAX}` : "";
+});
+$("sample").addEventListener("click", () => {
+  textEl.value = SAMPLE;
+  clearError();
+  textEl.focus();
+});
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const text = textEl.value;
+  if (!text.trim()) {
+    textEl.setAttribute("aria-invalid", "true");
+    showError("Введите текст встречи — поле пустое.");
+    textEl.focus();
+    return; // запрос на сервер не уходит
+  }
+  if (text.length > MAX) {
+    showError(`Текст слишком длинный: максимум ${MAX} символов.`);
+    return;
+  }
+  clearError();
+  $("result").hidden = true;
+  setLoading(true);
+  try {
+    const res = await fetch("/api/summarize", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ text }),
+    });
+    let data = null;
+    try { data = await res.json(); } catch {}
+    if (!res.ok || !data) throw new Error((data && data.error) || "Не удалось обработать текст. Попробуйте ещё раз.");
+    render(data);
+    $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (err) {
+    // текст остаётся в поле, кнопка снова активна — можно повторить
+    showError(err instanceof TypeError ? "Нет соединения с сервером. Проверьте интернет и повторите." : err.message);
+  } finally {
+    setLoading(false);
+  }
+});
+</script>
+</body>
+</html>
